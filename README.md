@@ -301,14 +301,23 @@ They then approve the certificate prompt as in step 4, install the app as in ste
 
 For when they ask to update their Workrooms. You may be their coding agent, or an agent they hired inside the app. The steps are the same; the one difference is marked **If you are running inside the app**.
 
-The app never updates by itself. It stays on the version it was built from until they ask, so their screens keep matching the course. Updating builds the app again from the newer source: about as long as the first build, and about 13 GB of disk again if the build's working files were deleted. Their workspace, messages, key and agents are not touched: those live in Docker and in the app's own data, not in the app.
+The app never updates by itself. It stays on the version it was built from until they ask, so their screens keep matching the course. Updating builds the app again from the newer source: about as long as the first build, and about 13 GB of disk again if the build's working files were deleted. Their workspace, messages, key and agents are not touched: those live in the workspace itself (in Docker on this computer, or on their server) and in the app's own data, not in the app.
 
 Open by telling them the plan: you check whether there is anything newer, make a backup, build the new app in the background while they keep working, and then they quit the app and open it again.
 
-1. **Find their copy of the source.** Their ownership note, `My Workrooms.md`, names the folder. If you cannot find the note, look in their home folder for a folder containing `scripts/bravebrand-client.sh`. Run everything below from that folder.
+1. **Find their copy of the source, and where their workspace runs.** Their ownership note, `My Workrooms.md`, names the folder. If you cannot find the note, look in their home folder for a folder containing `scripts/bravebrand-client.sh`. Run everything below from that folder.
+
+   The note also says where the workspace runs. Steps 4 and 8 depend on it:
+
+   - **On this computer.** Its address is `https://localhost:18480`, and it runs in Docker here under the name `workrooms`.
+   - **On a server.** It has an address of its own, such as `https://team.example.com`: a server they rent, or a computer they keep switched on for it. It got there through **Take it with you**, **Set up my Workrooms on a server** or **Host my community on this Mac**.
+
+   If the note does not say, ask them which address they connect to. Do not guess. The step 4 setup command is for a workspace on this computer: run where the workspace is on a server, it starts a second, empty workspace here.
 2. **Check whether there is anything newer.** `git rev-parse HEAD` is the version they have, and `git ls-remote origin HEAD` is the newest. If the two match, tell them they are up to date and stop. If `git status --porcelain` lists anything, stop and ask: their copy of the source has been edited.
 3. **Check their key is backed up.** Ask them to confirm that their private key, the one starting with `nsec`, is saved in their password manager, as in step 5 of the setup. Do not ask to see it. The new app is a fresh build, so macOS may ask their permission before it lets the new app read the key the old one saved. With the recovery copy saved, the worst case is pasting the key back in.
-4. **Back up the workspace.** Run the command under **Backups** and tell them where the folder is.
+4. **Back up the workspace.**
+   - *On this computer:* run the command under **Backups** and tell them where the folder is.
+   - *On a server:* do not run that command, which copies a workspace on this computer. The update changes only the app and nothing on the server, so check the backup they already have: their provider's server backups are switched on, or the backup their own setup makes has run lately. Tell them what you found. If there is none, say so plainly and let them decide whether to go on.
 5. **Fetch the newer source and build it.** The build is the same command as step 1 of the setup, with the same **On an Intel Mac** and **On Windows** differences. Start it in the background and tell them it takes about twenty minutes.
 
    ```sh
@@ -337,7 +346,8 @@ Open by telling them the plan: you check whether there is anything newer, make a
 8. **Check it came back.** When they are back in:
    - If macOS asked whether the app may use something saved in their keychain, they enter their Mac password and choose **Always Allow**.
    - If the app opens on its welcome screen instead of their workspace, they choose **Set up my workspace**, then **Use an existing key**, paste their recovery copy into the app (never into this chat), and connect to the same address as before.
-   - Run the step 4 setup command again with their public key, which they copy from **Settings → Identity** (it starts with `npub1`). It brings the workspace's own software to the version this guide uses and repeats the checks.
+   - *Workspace on this computer:* run the step 4 setup command again with their public key, which they copy from **Settings → Identity** (it starts with `npub1`). It brings the workspace's own software to the version this guide uses and repeats the checks.
+   - *Workspace on a server:* run no setup command. The server was not part of this update and stays as it is. Have them check that their channels and messages are there and that a message they send arrives. Teammates and a linked phone connect to the server, not to this app, so the update does not reach them.
 9. **Tidy up.** Write the new version into `My Workrooms.md`. Offer to delete the build's working files to give the disk space back. Once they are happy with the new version, offer to delete the old app from their backups folder.
 
 If the new app will not open or cannot reach the workspace, put the old one back: quit the app, move the new one out of Applications, and move the kept one back under its original name. Nothing in the workspace was changed by the update.
