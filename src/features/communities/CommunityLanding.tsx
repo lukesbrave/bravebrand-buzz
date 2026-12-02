@@ -6,6 +6,7 @@ import { Button } from "../../shared/design-system/ui/Button";
 import { Field } from "../../shared/design-system/ui/Field";
 import { Input } from "../../shared/design-system/ui/Input";
 import { OnboardingScreen } from "../identity/OnboardingScreen";
+import { SignedInAs } from "../identity/SignedInAs";
 import type { SettingsCards } from "../settings/service";
 import { CommunityDialog, type JoinReports } from "./CommunityDialog";
 import type { FederatedIdentity } from "../federated-identity/service";
@@ -27,6 +28,7 @@ export function CommunityLanding({
   settingsCards,
   onJoined,
   onCreate,
+  onIdentity,
   selfHosted = import.meta.env.VITE_BRAVEBRAND_SELF_HOSTED === "true",
 }: {
   communities: Communities;
@@ -38,6 +40,9 @@ export function CommunityLanding({
   settingsCards: Pick<SettingsCards, "subscribe" | "has">;
   onJoined(id: string): void;
   onCreate(): void;
+  /** Opens Settings → Identity, for someone whose communities may be under
+   * a different identity. */
+  onIdentity?: (() => void) | undefined;
   /**
    * A build for servers people run themselves: such a server admits its owner
    * by key, so the landing shows this device's public key.
@@ -54,6 +59,8 @@ export function CommunityLanding({
   const hostedAvailable = useSyncExternalStore(settingsCards.subscribe, () =>
     settingsCards.has("block.builderlab/login"),
   );
+  // Read as the join dialog reads it: the landing shows once the key is here.
+  const client = communities.snapshot();
   const opened = invite ?? joining;
   if (opened)
     return (
@@ -66,6 +73,14 @@ export function CommunityLanding({
         {...joinReports}
         submittedDestination={!invite || invite.submitted === true}
         invite={opened}
+        onIdentity={
+          onIdentity &&
+          (() => {
+            setJoining(undefined);
+            if (invite) onInviteClose(invite.requestId);
+            onIdentity();
+          })
+        }
         onJoined={onJoined}
         close={() => {
           setJoining(undefined);
@@ -175,6 +190,33 @@ export function CommunityLanding({
               {ownerKey ? "Connect" : "Join"}
             </Button>
           </form>
+          {/* The self-hosted landing already shows the whole key above. */}
+          {client.viewer && !selfHosted && (
+            <div className="mt-4 w-full max-w-md text-left">
+              <SignedInAs
+                viewer={client.viewer}
+                name={client.profile.name}
+                hint={
+                  <>
+                    Don’t see your communities? You might be signed in with a
+                    different identity.
+                    {onIdentity && (
+                      <>
+                        {" "}
+                        <Button
+                          size="inline"
+                          variant="link"
+                          onClick={onIdentity}
+                        >
+                          Check your identity
+                        </Button>
+                      </>
+                    )}
+                  </>
+                }
+              />
+            </div>
+          )}
         </>
       }
     >

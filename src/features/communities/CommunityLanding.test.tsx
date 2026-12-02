@@ -29,6 +29,7 @@ const communities = {
     profile: { name: "", picture: "", about: "" },
     memberships: [],
     selected: null,
+    viewer: "ab".repeat(32),
   }),
 } as unknown as Communities;
 
@@ -42,6 +43,7 @@ function landing({
     onInviteClose: vi.fn(),
     onJoined: vi.fn(),
     onCreate: vi.fn(),
+    onIdentity: vi.fn(),
   };
   render(
     <CommunityLanding
@@ -72,9 +74,12 @@ it("shows this device's public key only in a build for servers people run themse
   expect(
     screen.getByRole("heading", { name: "Join a community" }),
   ).toBeVisible();
-  expect(screen.queryByText(/^npub1/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Copy code" })).toBeNull();
   unmount();
   render(<CommunityLanding {...props} selfHosted />);
+  // The whole key is the landing's own step 1, so Buzz's short line is left out.
+  expect(screen.queryByText(/Signed in as/)).toBeNull();
+  expect(screen.queryByText(/Don’t see your communities\?/)).toBeNull();
   expect(
     screen.getByRole("heading", { name: "Connect your workspace" }),
   ).toBeVisible();
@@ -92,6 +97,15 @@ it("shows this device's public key only in a build for servers people run themse
     "Copied",
   );
   expect(await navigator.clipboard.readText()).toMatch(/^npub1/);
+});
+
+it("says who is signed in, and that communities may be under another identity, with a way to Settings → Identity", async () => {
+  const user = userEvent.setup();
+  const { onIdentity } = landing();
+  expect(screen.getByText("npub14w46h…4w4scf6zts")).toBeVisible();
+  expect(screen.getByText(/Don’t see your communities\?/)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Check your identity" }));
+  expect(onIdentity).toHaveBeenCalledTimes(1);
 });
 
 it("opens the join steps from a pasted invite page link", async () => {
