@@ -33,10 +33,10 @@ fi
 docker compose version >/dev/null 2>&1 ||
 	die "Docker is installed without the Compose plugin. Install docker-compose-plugin and run this again."
 
-image="ghcr.io/block/buzz@sha256:690016ca465e439e2c58213fdfe8a094073ddbe80de75baec74b0a39de54ab38"
+image="ghcr.io/block/buzz@sha256:84f34c5b801192665b1a05939518d746f25184babf4d6e927d0de7e12e9c5674"
 # Some registries serve a release by tag but reject a cold digest lookup.
 # Cache the tagged images. Compose below still selects the reviewed digests.
-for tag in ghcr.io/block/buzz:sha-2c5c834 caddy:2-alpine \
+for tag in ghcr.io/block/buzz:0.3.0 caddy:2-alpine \
 	postgres:17-alpine@sha256:d3244e8ce3f165ee3c93d9c4a4b1d0fe48b3a89e2287b717fdcbbde92d405065 \
 	redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe \
 	pgsty/mc:RELEASE.2026-09-16T00-00-00Z pgsty/silo:RELEASE.2026-09-16T00-00-00Z; do
@@ -64,6 +64,7 @@ BUZZ_REQUIRE_RELAY_MEMBERSHIP=true
 BUZZ_ALLOW_NIP_OA_AUTH=true
 BUZZ_AUTO_MIGRATE=true
 BUZZ_PUSH_ENABLED=false
+BUZZ_INVITE_V1_INVALID_AFTER=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 BUZZ_IMAGE=$image
 RELAY_OWNER_PUBKEY=$owner
 BUZZ_RELAY_PRIVATE_KEY=$(random 32)
@@ -83,6 +84,23 @@ saved() {
 	die "This server already hosts a community at $(saved BUZZ_DOMAIN)."
 [ "$(saved RELAY_OWNER_PUBKEY)" = "$owner" ] ||
 	die "This server's community already has a different owner key. Nothing was changed."
+# A community keeps the server software it was created with until this script
+# moves it to the one named above. The start below restarts the relay on it;
+# the database, files and settings are kept.
+moved=
+if [ "$(saved BUZZ_IMAGE)" != "$image" ]; then
+	new=$(mktemp .env.XXXXXX)
+	grep -v '^BUZZ_IMAGE=' .env >"$new"
+	echo "BUZZ_IMAGE=$image" >>"$new"
+	mv "$new" .env
+	moved=1
+fi
+# The relay still accepts invite links in an older format that anyone holding
+# its private key could make. The app only asks for the newer kind, so a
+# community set up before this line existed refuses the older kind from now on.
+if [ -z "$(saved BUZZ_INVITE_V1_INVALID_AFTER)" ]; then
+	echo "BUZZ_INVITE_V1_INVALID_AFTER=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >>.env
+fi
 
 WORKROOMS_ENV=$PWD/.env
 export WORKROOMS_ENV
@@ -105,3 +123,4 @@ relay=$(curl --fail --silent --show-error --max-time 10 \
 	sed -n 's/.*"self"[[:space:]]*:[[:space:]]*"\([0-9a-f]\{64\}\)".*/\1/p')
 [ -n "$relay" ] || die "The relay started but did not report its identity."
 echo "relay=$relay"
+[ -z "$moved" ] || echo "updated=relay"

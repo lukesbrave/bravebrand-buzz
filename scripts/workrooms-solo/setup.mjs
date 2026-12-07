@@ -71,6 +71,14 @@ if (!owner) {
 }
 
 const hex = (bytes) => Buffer.from(bytes).toString("hex");
+// The relay still accepts invite links in an older format that anyone holding
+// its private key could make. The app only ever asks for the newer kind, which
+// the workspace can list and expire, so the older kind is refused from now on.
+const refuseOldInvites = () => ({
+  BUZZ_INVITE_V1_INVALID_AFTER: new Date()
+    .toISOString()
+    .replace(/\.\d{3}Z$/, "Z"),
+});
 const portFree = (port) =>
   new Promise((resolve) => {
     const probe = createServer();
@@ -92,6 +100,7 @@ if (!settings) {
     BUZZ_ALLOW_NIP_OA_AUTH: "true",
     BUZZ_AUTO_MIGRATE: "true",
     BUZZ_PUSH_ENABLED: "false",
+    ...refuseOldInvites(),
     BUZZ_IMAGE: IMAGE,
     RELAY_OWNER_PUBKEY: owner,
     BUZZ_RELAY_PRIVATE_KEY: newSecretKey(),
@@ -108,6 +117,14 @@ if (settings.RELAY_OWNER_PUBKEY !== owner)
   fail(
     "This computer's workspace already has a different owner key. Nothing was changed.",
   );
+// A workspace keeps the server software it was created with until this
+// command moves it to the one this kit names. compose up below restarts the
+// relay on it; the database, files and settings are kept.
+const moved = settings.BUZZ_IMAGE !== IMAGE;
+if (moved || !settings.BUZZ_INVITE_V1_INVALID_AFTER) {
+  settings = { ...refuseOldInvites(), ...settings, BUZZ_IMAGE: IMAGE };
+  writeSettings(settings);
+}
 const port = Number(settings.WORKROOMS_PORT);
 
 placeFiles();
@@ -124,6 +141,10 @@ const origin = await checkWorkspace(
   publicKey(settings.BUZZ_RELAY_PRIVATE_KEY),
 );
 
+if (moved)
+  console.log(
+    "Workspace software updated to the version this guide uses. Messages, files and members are kept.",
+  );
 console.log(
   `Workspace ready: ${origin}\nOwner: ${encodeNpub(owner)}\nSettings and certificate: ${home}\nCertificate valid for ${certificateDaysLeft()} more days; running this command again renews it.\nEnter ${origin} in the app to connect.`,
 );
