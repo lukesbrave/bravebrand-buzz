@@ -537,7 +537,12 @@ fn build_contents(
     let navigation_handoff = handoff.clone();
     // No URL is loaded until native permission handlers replace Wry's defaults.
     // In particular, this builder receives no IPC handler or host initialization scripts.
-    let builder = platform::with_storage(WebViewBuilder::new(), storage)
+    let mut context = platform::web_context(app)?;
+    let builder = match context.as_mut() {
+        Some(context) => WebViewBuilder::new_with_web_context(context),
+        None => WebViewBuilder::new(),
+    };
+    let builder = platform::with_storage(builder, storage)
         .with_visible(false)
         .with_clipboard(false)
         .with_devtools(false)
