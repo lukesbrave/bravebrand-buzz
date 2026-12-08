@@ -6,7 +6,7 @@ name: Workrooms server check
 # installed, each with phone linking answering. Throwaway: not for merging.
 on:
   push:
-    branches: [codex/workrooms-server-ci]
+    branches: [test/server-ci]
 
 permissions:
   contents: read
