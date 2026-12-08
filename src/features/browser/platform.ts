@@ -133,7 +133,7 @@ export function createBrowserPlatform(): BrowserPlatform {
   const available =
     isTauri() &&
     typeof navigator !== "undefined" &&
-    /Mac/i.test(navigator.platform);
+    /^(Mac|Win)/i.test(navigator.platform);
   return {
     available,
     attach: async (url, bounds, storage, builderlab) => {

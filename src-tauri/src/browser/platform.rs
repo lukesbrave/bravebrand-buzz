@@ -770,12 +770,55 @@ pub(super) fn with_storage(
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+/// WebView2 keeps a named storage in its own profile, apart from the default
+/// one; profile names allow letters, digits, '-' and '_'.
+#[cfg(target_os = "windows")]
+const PROFILE_PREFIX: &str = "buzz-browser-";
+
+#[cfg(target_os = "windows")]
+pub(super) fn with_storage(
+    builder: WebViewBuilder<'_>,
+    storage: Option<[u8; 16]>,
+) -> WebViewBuilder<'_> {
+    use wry::WebViewBuilderExtWindows;
+    match storage {
+        Some(identifier) => {
+            let name: String = identifier
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
+            builder
+                .with_incognito(false)
+                .with_profile_name(format!("{PROFILE_PREFIX}{name}"))
+        }
+        None => builder.with_incognito(true),
+    }
+}
+
+#[cfg(target_os = "linux")]
 pub(super) fn with_storage(
     builder: WebViewBuilder<'_>,
     _storage: Option<[u8; 16]>,
 ) -> WebViewBuilder<'_> {
     builder.with_incognito(true)
+}
+
+/// Where WebView2 keeps the browser's data on Windows. Without one it would use
+/// a folder beside the executable, which an install or update may not keep.
+#[cfg(target_os = "windows")]
+pub(super) fn web_context(app: &tauri::AppHandle) -> Result<Option<wry::WebContext>, String> {
+    use tauri::Manager;
+    let directory = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("browser");
+    Ok(Some(wry::WebContext::new(Some(directory))))
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(super) fn web_context(_app: &tauri::AppHandle) -> Result<Option<wry::WebContext>, String> {
+    Ok(None)
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -847,8 +890,16 @@ pub(super) fn deny_permissions(guest: &WebView) -> Result<Permissions, String> {
         profile
             .IsInPrivateModeEnabled(&mut is_private)
             .map_err(|error| error.to_string())?;
+        // A website keeps its data only in a named storage's own profile.
         if !is_private.as_bool() {
-            return Err("Buzz Browser could not create a private website session".into());
+            let mut name = windows_core::PWSTR::null();
+            profile
+                .ProfileName(&mut name)
+                .map_err(|error| error.to_string())?;
+            let name = webview2_com::take_pwstr(name);
+            if !name.starts_with(PROFILE_PREFIX) {
+                return Err("Buzz Browser could not create a private website session".into());
+            }
         }
         guest
             .webview()

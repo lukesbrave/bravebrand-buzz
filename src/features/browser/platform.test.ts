@@ -75,9 +75,11 @@ describe("addressInputUrl", () => {
 });
 
 describe("createBrowserPlatform", () => {
-  it("is available only in the macOS desktop host", () => {
+  it("is available only in the macOS and Windows desktop hosts", () => {
     native.value = true;
     vi.stubGlobal("navigator", { platform: "MacIntel" });
+    expect(createBrowserPlatform().available).toBe(true);
+    vi.stubGlobal("navigator", { platform: "Win32" });
     expect(createBrowserPlatform().available).toBe(true);
     vi.stubGlobal("navigator", { platform: "Linux x86_64" });
     expect(createBrowserPlatform().available).toBe(false);
