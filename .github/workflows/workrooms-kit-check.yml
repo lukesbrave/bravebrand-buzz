@@ -4,7 +4,7 @@ name: Workrooms kit check
 # kit's name, certificate and trust pieces, and the installers the guide names.
 on:
   push:
-    branches: [codex/workrooms-solo-ci-kit]
+    branches: [test/solo-ci-kit]
 
 permissions:
   contents: read

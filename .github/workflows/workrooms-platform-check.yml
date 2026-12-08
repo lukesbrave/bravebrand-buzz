@@ -5,7 +5,7 @@ name: Workrooms platform check
 # workspace kit's name, certificate and trust pieces on Windows.
 on:
   push:
-    branches: [codex/workrooms-solo-ci]
+    branches: [test/solo-ci]
 
 permissions:
   contents: read
