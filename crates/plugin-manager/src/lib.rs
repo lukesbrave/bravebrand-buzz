@@ -803,7 +803,7 @@ fn bundled_manifests_for(gateway: Option<&gateway::Native>) -> Vec<Manifest> {
     ];
     manifests.extend(org_plugins().into_iter().map(|plugin| plugin.manifest));
     if buzz_credential_store::BRAVEBRAND_CLIENT {
-        manifests.retain(|manifest| manifest.id != "block.builderlab");
+        manifests.retain(|manifest| !LEFT_OUT_OF_CLIENT.contains(&manifest.id.as_str()));
         for manifest in &mut manifests {
             if manifest.id == "buzz.pairing" {
                 if let Some(discovery) = &mut manifest.discovery {
@@ -817,6 +817,9 @@ fn bundled_manifests_for(gateway: Option<&gateway::Native>) -> Vec<Manifest> {
         .map(|manifest| gateway_grant(manifest, gateway))
         .collect()
 }
+/// Bundled plugins a BraveBrand client build leaves out: Builderlab (Block's
+/// hosted service) and the Community Marketplace (Buzz's public catalog).
+const LEFT_OUT_OF_CLIENT: &[&str] = &["block.builderlab", "buzz.community-marketplace"];
 /// New bundles must opt in to the default-on policy.
 fn enabled_by_default(id: &str) -> bool {
     matches!(
@@ -2310,7 +2313,9 @@ mod tests {
             let manifest =
                 fs::read_to_string(format!("{root}/{}/manifest.json", dirs[name])).unwrap();
             let manifest: Manifest = serde_json::from_str(&manifest).unwrap();
-            if !(buzz_credential_store::BRAVEBRAND_CLIENT && manifest.id == "block.builderlab") {
+            if !(buzz_credential_store::BRAVEBRAND_CLIENT
+                && super::LEFT_OUT_OF_CLIENT.contains(&manifest.id.as_str()))
+            {
                 expected.insert(manifest.id, default);
             }
         }
@@ -4044,7 +4049,15 @@ mod tests {
                         .map(|plugin| (plugin.manifest.id, plugin.source, plugin.enabled))
                         .collect::<Vec<_>>()
                 };
-                let expected = vec![((*bundled_id).to_string(), "bundled", was_enabled)];
+                // A client build leaves the Marketplace out, so the old
+                // install is retired with nothing in its place.
+                let expected = if buzz_credential_store::BRAVEBRAND_CLIENT
+                    && super::LEFT_OUT_OF_CLIENT.contains(bundled_id)
+                {
+                    vec![]
+                } else {
+                    vec![((*bundled_id).to_string(), "bundled", was_enabled)]
+                };
                 assert_eq!(listed(&manager), expected);
                 let reopened = Manager::open(Some(temp.path().into()), "upgrade", false).unwrap();
                 assert_eq!(listed(&reopened), expected, "the migration is saved");

@@ -240,11 +240,17 @@ export const bundledPlugins: readonly BundledPlugin[] = [
     module: focus,
     enabledByDefault: false,
   },
-  {
-    manifest: { ...communityMarketplaceManifest, apiVersion: 1 },
-    module: communityMarketplace,
-    enabledByDefault: false,
-  },
+  // Workrooms leaves the Community Marketplace out: members install the
+  // plugins BraveBrand gives them, not Buzz's public catalog.
+  ...(selfHosted
+    ? []
+    : [
+        {
+          manifest: { ...communityMarketplaceManifest, apiVersion: 1 as const },
+          module: communityMarketplace,
+          enabledByDefault: false,
+        },
+      ]),
   {
     manifest: { ...reposManifest, apiVersion: 1 },
     module: repos,
