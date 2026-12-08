@@ -40,6 +40,7 @@ it("asks for a Claude sign-in rather than an API key while signed out", async ()
   const setup = new ClaudeSetup(
     spawn,
     undefined,
+    undefined,
     new WorkroomsClaudeAuth(spawn),
   );
   await setup.check();
@@ -57,6 +58,7 @@ it("signs in with claude auth login and is ready once Claude reports the account
   const { spawn, calls } = claude();
   const setup = new ClaudeSetup(
     spawn,
+    undefined,
     undefined,
     new WorkroomsClaudeAuth(spawn),
   );
