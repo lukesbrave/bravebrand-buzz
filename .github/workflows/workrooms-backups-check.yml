@@ -5,7 +5,7 @@ name: Workrooms backups check
 # and Task Scheduler pieces. Throwaway: not for merging.
 on:
   push:
-    branches: [codex/workrooms-backups-ci]
+    branches: [test/backups-ci]
 
 permissions:
   contents: read
