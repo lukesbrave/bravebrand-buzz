@@ -15,12 +15,15 @@ export function OnboardingScreen({
   labelledBy,
   welcome = false,
   intro,
+  next,
   children,
   footnote,
 }: {
   labelledBy: string;
   welcome?: boolean;
   intro: ReactNode;
+  /** What first run does after this page, shown between it and its actions. */
+  next?: ReactNode;
   children: ReactNode;
   /** A quiet line beneath the card, such as the Welcome screen's credit. */
   footnote?: ReactNode;
@@ -31,6 +34,7 @@ export function OnboardingScreen({
   const content = (
     <>
       <div className={styles.brand}>{intro}</div>
+      {next}
       <div className={styles.actions} inert={introPhase !== "done"}>
         {children}
       </div>
