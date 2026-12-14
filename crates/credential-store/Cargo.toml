@@ -11,7 +11,8 @@ bravebrand-workrooms = ["bravebrand-client"]
 
 [dependencies]
 keyring = { version = "=3.6.3", default-features = false }
-sha2 = "0.10"
+hex = "0.4"
+sha2 = "0.11"
 zeroize = "1.9"
 
 [target.'cfg(target_os = "linux")'.dependencies]

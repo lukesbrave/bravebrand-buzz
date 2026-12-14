@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { writeClipboardText } from "../../shared/clipboard";
 import { Button } from "../../shared/design-system/ui/Button";
 
@@ -12,11 +12,14 @@ export function AgentSetupError({
   name,
   type,
   reveal,
+  action,
 }: {
   message: string;
   name: string;
   type: string | undefined;
   reveal?: (element: HTMLElement | null) => void;
+  /** The agent type's own way out of this failure, shown after the message. */
+  action?: ReactNode;
 }) {
   const [copyState, setCopyState] = useState<"ready" | "copied" | "failed">(
     "ready",
@@ -34,6 +37,7 @@ export function AgentSetupError({
         className="m-0 wrap-anywhere text-body-sm text-danger"
       >
         {message}
+        {action && <> {action}</>}
       </p>
     );
   }
