@@ -136,6 +136,10 @@ const origin = `https://${host}`;
 const problem = await publicProblem(host, relay);
 if (problem) fail(problem);
 
+if (/^updated=relay$/m.test(output))
+  console.log(
+    "Workspace software updated to the version this guide uses. Messages, files and members are kept.",
+  );
 console.log(
   `Workspace ready: ${origin}\nOwner: ${nip19.npubEncode(owner)}\nEnter ${origin} in the app to connect.`,
 );

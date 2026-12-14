@@ -33,6 +33,13 @@ const root = join(
 const settings = join(root, ".env");
 const compose = fileURLToPath(new URL("./compose.yml", import.meta.url));
 const hex = (bytes) => Buffer.from(bytes).toString("hex");
+// Block's relay release 0.3.0 (block/buzz relay-v0.3.0, 75d38b6c2), by digest.
+const image =
+  "ghcr.io/block/buzz@sha256:84f34c5b801192665b1a05939518d746f25184babf4d6e927d0de7e12e9c5674";
+// The relay still accepts invite links in an older format that anyone holding
+// its private key could make. The app only ever asks for the newer kind, so
+// the older kind is refused from the moment a community has this setting.
+const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 const dockerApp = "/Applications/Docker.app/Contents/Resources/bin/docker";
 const docker = existsSync(dockerApp) ? dockerApp : "docker";
 function run(args, extraEnv = {}) {
@@ -51,7 +58,7 @@ run(["info", "--format", "{{.ServerVersion}}"]);
 // Some registries serve a release by tag but reject a cold digest lookup.
 // Cache the tagged images. Compose below still selects the reviewed digests.
 for (const tag of [
-  "ghcr.io/block/buzz:sha-2c5c834",
+  "ghcr.io/block/buzz:0.3.0",
   "caddy:2-alpine",
   "pgsty/mc:RELEASE.2026-09-16T00-00-00Z",
   "pgsty/silo:RELEASE.2026-09-16T00-00-00Z",
@@ -77,8 +84,8 @@ if (!existsSync(root)) {
       BUZZ_ALLOW_NIP_OA_AUTH: "true",
       BUZZ_AUTO_MIGRATE: "true",
       BUZZ_PUSH_ENABLED: "false",
-      BUZZ_IMAGE:
-        "ghcr.io/block/buzz@sha256:690016ca465e439e2c58213fdfe8a094073ddbe80de75baec74b0a39de54ab38",
+      BUZZ_INVITE_V1_INVALID_AFTER: now(),
+      BUZZ_IMAGE: image,
       RELAY_OWNER_PUBKEY: getPublicKey(owner),
       BUZZ_RELAY_PRIVATE_KEY: hex(generateSecretKey()),
       BUZZ_GIT_HOOK_HMAC_SECRET: hex(randomBytes(32)),
@@ -113,6 +120,33 @@ if (config.BUZZ_DOMAIN !== host)
   throw new Error(
     "This Mac already hosts a community at " + config.BUZZ_DOMAIN,
   );
+// A community keeps the server software it was created with until this
+// command moves it to the one named above. compose up below restarts the
+// relay on it; the database, files and settings are kept.
+const moved = config.BUZZ_IMAGE !== image;
+if (moved || !config.BUZZ_INVITE_V1_INVALID_AFTER) {
+  config.BUZZ_IMAGE = image;
+  config.BUZZ_INVITE_V1_INVALID_AFTER ||= now();
+  const next = settings + ".new";
+  // Only these two lines change; every other line is kept as it is.
+  const kept = (line) =>
+    !line.startsWith("BUZZ_IMAGE=") &&
+    !line.startsWith("BUZZ_INVITE_V1_INVALID_AFTER=");
+  writeFileSync(
+    next,
+    readFileSync(settings, "utf8")
+      .trimEnd()
+      .split("\n")
+      .filter(kept)
+      .concat(
+        "BUZZ_IMAGE=" + image,
+        "BUZZ_INVITE_V1_INVALID_AFTER=" + config.BUZZ_INVITE_V1_INVALID_AFTER,
+      )
+      .join("\n") + "\n",
+    { mode: 0o600 },
+  );
+  renameSync(next, settings);
+}
 run(
   [
     "compose",
@@ -154,6 +188,10 @@ if (
 ) {
   throw new Error("Local relay identity check failed.");
 }
+if (moved)
+  console.log(
+    "Community software updated to the version this guide uses. Messages, files and members are kept.",
+  );
 console.log(
   "Local community ready. Point the Cloudflare Tunnel at http://127.0.0.1:18479. Owner file for in-app import: " +
     join(root, "owner.txt"),

@@ -35,8 +35,9 @@ export const home =
 export const project = process.env.WORKROOMS_PROJECT || "workrooms";
 export const settingsFile = join(home, ".env");
 export const certs = join(home, "certs");
+// Block's relay release 0.3.0 (block/buzz relay-v0.3.0, 75d38b6c2), by digest.
 export const IMAGE =
-  "ghcr.io/block/buzz@sha256:690016ca465e439e2c58213fdfe8a094073ddbe80de75baec74b0a39de54ab38";
+  "ghcr.io/block/buzz@sha256:84f34c5b801192665b1a05939518d746f25184babf4d6e927d0de7e12e9c5674";
 // The database and the live-status store, at the exact builds compose.yml
 // names, so a later release under the same tag is never fetched in their place.
 const POSTGRES =
@@ -46,7 +47,7 @@ const REDIS =
 // Some registries serve a release by tag but reject a cold digest lookup.
 // Cache the tagged images. Compose still selects the reviewed digests.
 export const TAGS = [
-  "ghcr.io/block/buzz:sha-2c5c834",
+  "ghcr.io/block/buzz:0.3.0",
   "caddy:2-alpine",
   POSTGRES,
   REDIS,
