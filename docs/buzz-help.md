@@ -9,7 +9,7 @@ and use only the options the app actually shows; don't invent a sequence.
 
 At first launch choose **Set up my workspace** to create your key and get the public key your own server needs, or **I have an invite** to enter a community address or invite link and then **Create my identity** or bring an existing key. Your relay administrator controls admission. Save a recovery copy in **Settings → Identity**.
 
-This build does not update itself: **Check for updates** in **Settings → Software updates** finds nothing. To update, ask your coding agent to follow **Updating to a newer version** in the setup guide.
+This build does not update itself: **Settings → Software updates** shows only the version you have. To update, ask your coding agent to follow **Updating to a newer version** in the setup guide.
 
 ## Software updates
 

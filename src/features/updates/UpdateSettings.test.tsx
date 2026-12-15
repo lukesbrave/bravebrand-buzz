@@ -110,6 +110,30 @@ it("keeps the active channel visible after a failed save and lets the user retry
   expect(check).toHaveBeenCalledOnce();
 });
 
+it("in a Workrooms build, shows the version and how to update, with no automatic updates and no check to press", async () => {
+  vi.stubEnv("VITE_BRAVEBRAND_SELF_HOSTED", "true");
+  native.isTauri.mockReturnValue(true);
+  updates = createUpdates({
+    desktop: true,
+    check: async () => null,
+    relaunch: async () => {},
+  });
+  schedule = createInstallSchedule(updates, {
+    agentsWorking: () => false,
+    draftsAtRisk: () => false,
+    inCall: () => false,
+  });
+  render(<UpdateSettings updates={updates} schedule={schedule} active />);
+  expect(await screen.findByText("Version 1.2.3")).toBeVisible();
+  expect(
+    screen.getByText(/ask your coding agent to update your Workrooms/),
+  ).toBeVisible();
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.queryByText("Install updates automatically")).toBeNull();
+  expect(screen.queryByRole("button", { name: /check/i })).toBeNull();
+  expect(screen.getByRole("button", { name: "Build details" })).toBeVisible();
+});
+
 it("checks on request and checks again from the latest version", async () => {
   const check = vi.fn(async () => null);
   renderSettings({ check });

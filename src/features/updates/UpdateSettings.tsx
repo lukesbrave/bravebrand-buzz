@@ -45,6 +45,9 @@ export function UpdateSettings({
   draftsListed?: boolean;
   active: boolean;
 }) {
+  // Workrooms carries no updater: a coding agent builds each new version, so
+  // this section shows the version and how to update, with nothing to press.
+  const workrooms = import.meta.env.VITE_BRAVEBRAND_SELF_HOSTED === "true";
   const frontendIdentity = buildIdentity(
     import.meta.env.VITE_BUZZ_FRONTEND_SOURCE_REVISION,
     import.meta.env.VITE_BUZZ_FRONTEND_SOURCE_STATE,
@@ -192,6 +195,7 @@ export function UpdateSettings({
           </SettingsGroup>
         )}
         {isTauri() &&
+          !workrooms &&
           schedule &&
           scheduled &&
           status.state !== "unavailable" && (
@@ -264,12 +268,14 @@ export function UpdateSettings({
           title={version ? `Version ${version}` : "Update status"}
           description={
             <span role="status">
-              {status.state === "error" ? (
+              {workrooms ? (
+                "To update, ask your coding agent to update your Workrooms to the newest version."
+              ) : status.state === "error" ? (
                 <span className="error">Update failed: {status.message}</span>
               ) : (
                 messages[status.state]
               )}
-              {status.state === "ready" && refresh && (
+              {!workrooms && status.state === "ready" && refresh && (
                 <>
                   {" "}
                   {refresh.state === "error" ? (
@@ -288,32 +294,34 @@ export function UpdateSettings({
             </span>
           }
           action={
-            <>
-              <Button
-                type="button"
-                loading={pending}
-                disabled={channel.channels.length > 0 && !channel.selected}
-                onClick={() =>
-                  void (status.state === "ready"
-                    ? updates.installAndRelaunch(status)
-                    : updates.checkForUpdate())
-                }
-              >
-                {label}
-              </Button>
-              {status.state === "ready" && (
+            workrooms ? undefined : (
+              <>
                 <Button
                   type="button"
-                  loading={
-                    refresh?.state === "checking" ||
-                    refresh?.state === "downloading"
+                  loading={pending}
+                  disabled={channel.channels.length > 0 && !channel.selected}
+                  onClick={() =>
+                    void (status.state === "ready"
+                      ? updates.installAndRelaunch(status)
+                      : updates.checkForUpdate())
                   }
-                  onClick={() => void updates.checkForUpdate()}
                 >
-                  Check for updates
+                  {label}
                 </Button>
-              )}
-            </>
+                {status.state === "ready" && (
+                  <Button
+                    type="button"
+                    loading={
+                      refresh?.state === "checking" ||
+                      refresh?.state === "downloading"
+                    }
+                    onClick={() => void updates.checkForUpdate()}
+                  >
+                    Check for updates
+                  </Button>
+                )}
+              </>
+            )
           }
         />
       </div>
