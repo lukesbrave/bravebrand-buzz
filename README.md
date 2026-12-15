@@ -10,7 +10,7 @@ Which computers, and what to tell the person about theirs before you begin. The 
 | --- | --- |
 | Mac with Apple silicon | Fully supported. **What to say:** their Mac is ready for this, and nothing more about it. |
 | Mac with an Intel processor | The same steps with two differences, both marked **On an Intel Mac**: the build command in step 1 and the Docker download in step 2. That build command has built the app on a hosted Intel Mac; nobody has yet opened the app or run this guide on one. **What to say:** their Mac works with this, the steps differ in two small places, and it is a newer route, so you may need to solve a snag together. |
-| Windows 10 or 11, 64-bit | The steps marked **On Windows**. On a hosted Windows machine the step 1 build command has built the app and its installer has installed it, and the certificate step has been checked; nobody has yet opened the app or run this guide on a Windows PC. Expect to solve a snag or two together. On Windows the app offers **Goose** and **Pi** agents only: Claude and Codex agents are switched off outside macOS and Linux, in Buzz itself as well as in this fork. Say so before they plan around a Claude or ChatGPT subscription. **What to say:** Windows works with this and is the newest route, so expect to solve a snag or two together; and which agents they can use. |
+| Windows 10 or 11, 64-bit | The steps marked **On Windows**. On a hosted Windows machine the step 1 build command has built the app and its installer has installed it, and the certificate step has been checked; nobody has yet opened the app or run this guide on a Windows PC. Expect to solve a snag or two together. The app offers the same agents on Windows as on a Mac: **Claude**, **Codex**, **Goose** and **Pi**. Claude and Codex on Windows are recent in Buzz, and nobody has yet signed in to either from Workrooms on a Windows PC. If one will not sign in, a Goose agent is the way round it. **What to say:** Windows works with this and is the newest route, so expect to solve a snag or two together. |
 
 How to guide:
 
@@ -124,7 +124,7 @@ Then, before anything else:
 2. **Make the first backup.** Run the command under **Backups** below and tell them where the folder is.
 3. **Write their ownership note.** Create `My Workrooms.md` beside this checkout listing: the workspace address; where the source code is and the revision built; that the workspace runs in Docker on this computer under the name `workrooms`; that its settings and certificate are in `~/Library/Application Support/Workrooms Local Workspace` on a Mac or `%LOCALAPPDATA%\Workrooms Local Workspace` on Windows; where backups go; that the owner key is in the Keychain or Credential Manager with a recovery copy they saved; that the certificate lasts about two years and running the step 4 command renews it. No secrets go in this file.
 
-They now own a working workspace and can hire their first agent. On Windows that means a Goose or Pi agent, as the table at the top says.
+They now own a working workspace and can hire their first agent.
 
 ## Their first agent
 
@@ -622,8 +622,8 @@ and write instructions. Then click **Create agent**.
 
 | Harness | Platforms | What you need |
 | --- | --- | --- |
-| Claude | macOS, Linux | An Anthropic API key, unless Claude already works on this computer. Click **Install integration** to download Buzz's own copy (about 250 MB), then **Add Claude API key**. It shares settings with the `claude` in your terminal but doesn't change it. |
-| Codex | macOS, Linux | A ChatGPT or OpenAI account. Click **Install integration** (about 130 MB), then **Sign in** in your browser. |
+| Claude | macOS, Linux, Windows | An Anthropic API key, unless Claude already works on this computer. Click **Install integration** to download Buzz's own copy (about 250 MB), then **Add Claude API key**. It shares settings with the `claude` in your terminal but doesn't change it. |
+| Codex | macOS, Linux, Windows | A ChatGPT or OpenAI account. Click **Install integration** (about 130 MB), then **Sign in** in your browser. |
 | Goose | macOS, Linux, Windows | Included with Buzz. Choose a model provider and enter its key in **Settings → Agent setup → Harness defaults → Goose**. Providers that sign in through goose instead need `goose configure` from the separate goose CLI. |
 | Pi | macOS, Linux, Windows | Node.js 22.19 or later. Turn on **Pi** in **Settings → Plugins** first. Click the model, choose a provider, paste its **API key**, and click **Save to Pi**. Providers that sign in another way need `pi`, then `/login`, in your terminal. |
 
