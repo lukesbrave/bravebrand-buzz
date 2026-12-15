@@ -319,9 +319,11 @@ fn optional(result: Result<Zeroizing<Vec<u8>>>) -> Result<Option<Zeroizing<Vec<u
 }
 
 /// Whether this is a debug build `just desktop me` started, which signs in with
-/// the release build's human key. Only that launcher sets the variable.
+/// the release build's human key. Only that launcher sets the variable, and a
+/// BraveBrand client ignores it: it never reads Buzz.app's sign-ins.
 pub fn reads_release_human() -> bool {
-    cfg!(debug_assertions)
+    !BRAVEBRAND_CLIENT
+        && cfg!(debug_assertions)
         && std::env::var_os("BUZZ_DEV_RELEASE_KEY").as_deref() == Some(std::ffi::OsStr::new("1"))
 }
 

@@ -75,6 +75,14 @@ export function apply(ctx: Context) {
   }
   void independentWorkspaces;
   const relaySession = ctx.relay.snapshot().session;
+  const threadTitleAttachments: true =
+    relaySession.messages.threadTitleAttachments;
+  if (
+    typeof relaySession.messages.setThreadTitle === "function" &&
+    threadTitleAttachments === true
+  ) {
+    void relaySession.messages.setThreadTitle;
+  }
   if (relaySession.supportsMigrationWrites === true) {
     void relaySession.channelCreation.create({ name: "Imported", visibility: "private", migration: "example-import" });
     void relaySession.memberAdditions.add("channel", "person", { migration: "example-import" });
@@ -92,20 +100,17 @@ export function apply(ctx: Context) {
     memberActions: { canAdd: true, pending: false, async change(change: MemberChange, signal: AbortSignal) { void [change.expectedRole, signal.aborted]; } },
     accessSettings: createElement(ctx.conversation.ui.GeneralAccess, general), shareLink: "buzz://plugin?id=example.plugin" };
   createElement(ctx.conversation.ui.MembersDialog, picker);
-  // @ts-expect-error Older hosts lack this icon; callers must check it first.
+  // @ts-expect-error The deprecated icon may be absent; callers must check it first.
   createElement(ctx.conversation.ui.SubtaskIcon, { size: 13 });
-  const SubtaskIcon = ctx.conversation.ui.SubtaskIcon;
-  if (SubtaskIcon) {
-    createElement(SubtaskIcon, { size: 13, "aria-hidden": true });
-    // @ts-expect-error Older hosts may not support gutter contributions.
-    ctx.conversation.registerGutterMark({ id: "task", title: "Task", matches: () => true, badge: SubtaskIcon });
-    ctx.conversation.registerGutterMark?.({ id: "task", title: "Task", matches: () => true, badge: SubtaskIcon });
-  }
+  const KindBadge = ({ className }: { className?: string }) => createElement("svg", { className, viewBox: "0 0 24 24", "aria-hidden": true });
+  // @ts-expect-error Older hosts may not support gutter contributions.
+  ctx.conversation.registerGutterMark({ id: "review", title: "Review", matches: () => true, badge: KindBadge });
+  ctx.conversation.registerGutterMark?.({ id: "review", title: "Review", matches: () => true, badge: KindBadge });
   const gate: SendGate = { id: "later", hold: (message: OutgoingMessage) => message.text === "Later" };
   ctx.conversation.registerSendGate(gate);
   const detailsPolicy: DetailsPolicy = { id: "solo", title: "Solo", opensByDefault: (_message, context: DetailsPolicyContext) => { const kind: ConversationKind | undefined = context.conversationKind; return kind === "solo" && !context.isLatest ? true : undefined; } };
   ctx.conversation.registerDetailsPolicy(detailsPolicy);
-  const composerDefault: ComposerDefault = { id: "lead", recipient: (channelId: string) => (channelId === "record" ? "a".repeat(64) : undefined), subscribe: () => () => {} };
+  const composerDefault: ComposerDefault = { id: "owner", recipient: (channelId: string) => (channelId === "record" ? "a".repeat(64) : undefined), subscribe: () => () => {} };
   ctx.conversation.registerComposerDefault(composerDefault);
   const held: OutgoingMessage = { channelId: "record", text: "Later", recipients: [], references: [], attachments: [], picks: {} };
   const sent: Promise<string> = ctx.conversation.publish(ctx.relay.snapshot().session, held);
@@ -134,7 +139,7 @@ export function apply(ctx: Context) {
     // @ts-expect-error Menu is missing on hosts from before it was added and must be checked.
     void createElement(ui.Menu, { "aria-label": "More", items: [] });
     if (ui.Menu)
-      void createElement(ui.Menu, { "aria-label": "More", align: "end",
+      void createElement(ui.Menu, { "aria-label": "More", align: "end", tooltip: "More actions",
         items: [{ label: "Dismiss", tone: "destructive", onSelect: () => {} }] });
     if (ui.Menu && ui.menuItemKinds === true)
       void createElement(ui.Menu, { "aria-label": "View", items: [
@@ -559,6 +564,24 @@ export function apply(ctx: Context) {
   const missing: PanelWorkspaceItem = { id: "page", label: "Page" };
   const picture: ImageViewerProps = { src: "https://example.test/a.png", name: "A", onClose: () => {} };
   React.createElement(ctx.conversation.ui.ImageViewer, picture);
+  const supportsActionHeaderRef: true | undefined = ctx.conversation.ui.Message.supportsActionHeaderRef;
+  // @ts-expect-error Older hosts omit supportsActionHeaderRef; callers must check === true.
+  const alwaysSupportsActionHeaderRef: true = ctx.conversation.ui.Message.supportsActionHeaderRef;
+  if (ctx.conversation.ui.Message.supportsActionHeaderRef === true) {
+    const headingRef: { current: HTMLElement | null } = { current: null };
+    const messageProps: Parameters<typeof ctx.conversation.ui.Message>[0] = {
+      row: { id: "m1", channelId: "c1", authorId: "a1", content: "Hello", createdAt: 1, mentions: [], participants: [], reactions: [], replyCount: 0, attachments: [] },
+      scope: "example",
+      profile: undefined,
+      day: false,
+      retry: undefined,
+      media: (url) => url,
+      onOpenLink: () => false,
+      actionHeaderRef: headingRef,
+    };
+    React.createElement(ctx.conversation.ui.Message, messageProps);
+  }
+  void [supportsActionHeaderRef, alwaysSupportsActionHeaderRef];
   // @ts-expect-error The caller owns closing.
   const unclosable: ImageViewerProps = { src: "https://example.test/a.png" };
   void [bad, missing, unclosable];

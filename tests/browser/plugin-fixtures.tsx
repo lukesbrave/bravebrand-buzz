@@ -18,7 +18,11 @@ import type { BundledPlugin } from "../../src/plugins/manager";
 import type { Navigation } from "../../src/features/navigation/controller";
 import type { PageProps } from "../../src/features/pages/service";
 import type { PageNavigation } from "../../src/features/navigation/service";
-import type { PageTabTarget } from "../../src/features/conversation/contracts";
+import type {
+  ConversationWorkspaceHandle,
+  PageTabTarget,
+  WorkspaceMessageTarget,
+} from "../../src/features/conversation/contracts";
 import type { RelayData } from "../../src/features/relay/service";
 import { ModelPicker } from "../../src/features/agents/ModelPicker";
 import { PanelSubview } from "../../src/features/panels/PanelSubview";
@@ -89,6 +93,8 @@ declare global {
     /** Adds or removes the reader's aside in place; undefined follows the route. */
     fixtureAside?: (size: AsideSize | null | undefined) => void;
     fixtureReplyHold?: (held: boolean) => void;
+    /** Set when the workspace refused the card's Open source message. */
+    fixtureOpenSourceRefused?: true;
     fixturePageBroken?: boolean;
     fixtureSidebarWorkIconThrows?: boolean;
     fixtureSidebarRecovery?: boolean;
@@ -188,11 +194,17 @@ function MessageDestinationDraft({ companion }: Pick<PageProps, "companion">) {
   );
 }
 
-export const fixturePlugins: readonly BundledPlugin[] = [
-  {
+// A page that claims message links; with offerThreadOpens it is also offered
+// the threads the reader opens.
+function messageLinkFixture(
+  id: string,
+  name: string,
+  offerThreadOpens: boolean,
+): BundledPlugin {
+  return {
     manifest: {
-      id: "fixture.message-link",
-      name: "Message link fixture",
+      id,
+      name,
       apiVersion: 1,
     },
     enabledByDefault: false,
@@ -220,6 +232,7 @@ export const fixturePlugins: readonly BundledPlugin[] = [
           route: {
             version: 1,
             validate: (params) => typeof params === "string",
+            ...(offerThreadOpens && { offerThreadOpens }),
             async resolveMessageLink(link, signal) {
               control.seen.push(link);
               control.signal = signal;
@@ -237,7 +250,16 @@ export const fixturePlugins: readonly BundledPlugin[] = [
         });
       },
     },
-  },
+  };
+}
+
+export const fixturePlugins: readonly BundledPlugin[] = [
+  messageLinkFixture("fixture.message-link", "Message link fixture", true),
+  messageLinkFixture(
+    "fixture.message-link-only",
+    "Message link only fixture",
+    false,
+  ),
   soloRegionFixture,
   newChatFixture,
   {
@@ -283,19 +305,21 @@ export const fixturePlugins: readonly BundledPlugin[] = [
         const off = params.getAll("row-button-off");
         ctx.panels.register({
           id: "row-button-panel",
-          title: "New Lead",
+          title: "New sketch",
           matches: () => false,
           channelPlacement: "side",
           channelMenu: {
-            label: "New Lead",
+            label: "New sketch",
             eligible: () => !params.has("row-button-ineligible"),
             rowButton: {
-              text: "Lead",
+              text: "Sketch",
               eligible: (channel) => !off.includes(channel.id),
             },
           },
           component: ({ target }) => (
-            <p data-fixture-row-button-panel={target}>New Lead for {target}</p>
+            <p data-fixture-row-button-panel={target}>
+              New sketch for {target}
+            </p>
           ),
         });
       },
@@ -658,6 +682,8 @@ export const fixturePlugins: readonly BundledPlugin[] = [
                   trailing?: "none" | "short" | "long";
                   aside?: AsideSize;
                   hold?: boolean;
+                  /** The message the trailing card is about. */
+                  source?: WorkspaceMessageTarget;
                   /** Each task gets its own workspace, as a task page does. */
                   task?: string;
                 })
@@ -697,20 +723,29 @@ export const fixturePlugins: readonly BundledPlugin[] = [
               aside: __,
               hold: ___,
               task: ____,
+              source: _____,
               ...target
             } = params;
             return target;
           }, [params]);
           // Approving removes the card in place, as a plugin's decision does.
           const [approved, setApproved] = useState<string>();
+          const workspace = useRef<ConversationWorkspaceHandle>(null);
+          const source = params?.source;
           const card = useMemo(
             () =>
               trailing &&
               trailing !== approved &&
-              trailingCard(trailingBrief(trailing), () =>
-                setApproved(trailing),
+              trailingCard(
+                trailingBrief(trailing),
+                () => setApproved(trailing),
+                source &&
+                  (() => {
+                    if (!workspace.current?.openMessage(source))
+                      window.fixtureOpenSourceRefused = true;
+                  }),
               ),
-            [trailing, approved],
+            [trailing, approved, source],
           );
           useEffect(() => {
             if (connection.status === "ready" && Workspace && params)
@@ -760,6 +795,7 @@ export const fixturePlugins: readonly BundledPlugin[] = [
                   scope={connection.scope}
                   label="Transcript fixture"
                   target={target as PageTabTarget}
+                  ref={workspace}
                   {...(held ? { replyHold: true } : {})}
                   {...(card ? { trailing: card } : {})}
                   {...(asideSize
